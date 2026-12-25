@@ -314,110 +314,15 @@ namespace OMWPersonaDevouringPawn
                 if (AddTemporaryHediff(attacker, "PsychicInvisibility", 480)) LogAdaptorTriggered(trait, attacker, "on-kill invisibility");
             }
 
-            ApplyOnKillExtension(trait, attacker, victim);
+            if (MorePersonaTraitsAdapters.ApplyOnKill(trait, victim))
+            {
+                TraitEffects.LogAdaptorTriggered(trait, attacker, "More Persona Traits on-kill extension");
+            }
         }
 
         public static void ApplyOnHit(WeaponTraitDef trait, Pawn attacker, Thing target)
         {
-            if (trait == null || attacker == null || target == null || Rand.Value > 1f)
-            {
-                return;
-            }
-            foreach (DefModExtension extension in trait.modExtensions ?? Enumerable.Empty<DefModExtension>())
-            {
-                if (extension.GetType().FullName != "MorePersonaTraits.Extensions.WeaponTraitOnHitExtension")
-                {
-                    continue;
-                }
-                FieldInfoCache.Get(extension, "OnHitWorkers", out object workersObject);
-                if (!(workersObject is IEnumerable workers)) continue;
-                foreach (object worker in workers)
-                {
-                    if (worker == null) continue;
-                    float chance = FieldInfoCache.GetFloat(worker, "ProcChance", 1f);
-                    if (!Rand.Chance(chance)) continue;
-                    ApplyOnHitWorker(trait, worker, attacker, target);
-                }
-            }
-        }
-
-        private static void ApplyOnHitWorker(WeaponTraitDef trait, object worker, Pawn attacker, Thing target)
-        {
-            string name = worker.GetType().Name;
-            bool targetSelf = FieldInfoCache.GetBool(worker, "TargetSelf", false);
-            Thing effectTarget = targetSelf ? attacker : target;
-            bool requiresBothLiving = FieldInfoCache.GetBool(worker, "RequiresBothLiving", false);
-            if (requiresBothLiving && (!IsLiving(attacker) || !IsLiving(target))) return;
-            if (FieldInfoCache.GetBool(worker, "RequiresBio", false) && !(effectTarget is Pawn p && p.RaceProps.IsFlesh)) return;
-
-            if (name.Contains("ApplyNeed"))
-            {
-                NeedDef needDef = FieldInfoCache.GetDef<NeedDef>(worker, "NeedDef");
-                Need need = (effectTarget as Pawn)?.needs?.TryGetNeed(needDef);
-                if (need != null)
-                {
-                    need.CurLevel += need.MaxLevel * FieldInfoCache.GetFloat(worker, "ProcMagnitude", 0f);
-                    LogAdaptorTriggered(trait, attacker, "on-hit need");
-                }
-            }
-            else if (name.Contains("ApplyHediff"))
-            {
-                HediffDef hediffDef = FieldInfoCache.GetDef<HediffDef>(worker, "HediffDef");
-                Pawn pawn = effectTarget as Pawn;
-                if (pawn != null && hediffDef != null)
-                {
-                    Hediff h = HediffMaker.MakeHediff(hediffDef, pawn);
-                    h.Severity = FieldInfoCache.GetFloat(worker, "ProcMagnitude", 1f);
-                    pawn.health.AddHediff(h);
-                    LogAdaptorTriggered(trait, attacker, "on-hit hediff");
-                }
-            }
-            else if (name.Contains("ApplyStun"))
-            {
-                Pawn stunnedPawn = effectTarget as Pawn;
-                if (stunnedPawn?.stances?.stunner != null)
-                {
-                    stunnedPawn.stances.stunner.StunFor(GenTicks.SecondsToTicks(FieldInfoCache.GetFloat(worker, "StunDuration", 2f)), attacker, true, true, false);
-                    LogAdaptorTriggered(trait, attacker, "on-hit stun");
-                }
-            }
-            else if (name.Contains("HealInjury"))
-            {
-                Pawn pawn = effectTarget as Pawn;
-                if (pawn != null)
-                {
-                    var injuries = new List<Hediff_Injury>();
-                    pawn.health.hediffSet.GetHediffs(ref injuries, HediffUtility.CanHealNaturally);
-                    if (injuries.Count > 0)
-                    {
-                        injuries.RandomElement().Heal(FieldInfoCache.GetFloat(worker, "ProcMagnitude", 0.125f) * pawn.HealthScale);
-                        LogAdaptorTriggered(trait, attacker, "on-hit injury healing");
-                    }
-                }
-            }
-            else if (name.Contains("SpawnFilth"))
-            {
-                ThingDef filth = FieldInfoCache.GetDef<ThingDef>(worker, "Filth");
-                if (filth != null && effectTarget.Spawned)
-                {
-                    FilthMaker.TryMakeFilth(effectTarget.Position, effectTarget.Map, filth);
-                    LogAdaptorTriggered(trait, attacker, "on-hit filth");
-                }
-            }
-        }
-
-        private static void ApplyOnKillExtension(WeaponTraitDef trait, Pawn attacker, Pawn victim)
-        {
-            foreach (DefModExtension extension in trait.modExtensions ?? Enumerable.Empty<DefModExtension>())
-            {
-                if (extension.GetType().FullName != "MorePersonaTraits.Extensions.WeaponTraitOnKillExtension") continue;
-                HediffDef hediffDef = FieldInfoCache.GetDef<HediffDef>(extension, "HediffDef");
-                if (hediffDef != null && victim != null)
-                {
-                    victim.health.AddHediff(HediffMaker.MakeHediff(hediffDef, victim));
-                    LogAdaptorTriggered(trait, attacker, "on-kill victim hediff");
-                }
-            }
+            MorePersonaTraitsAdapters.ApplyOnHit(trait, attacker, target);
         }
 
         internal static void LogAdaptorTriggered(WeaponTraitDef trait, Pawn pawn, string effect)

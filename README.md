@@ -100,11 +100,11 @@ The first action does not require the pawn to have the Persona Devourer trait, m
 
 ## AI
 
-[AI Disclosure](https://github.com/oldmanwhistler/OMWPersonaTraitDevourer/blob/main/docs/AI.md)
+[AI Disclosure](https://github.com/oldmanwhistler/OMWStoragebornXenotype/blob/main/Docs/AI.md)
 
 ## GitHub
 
-[GitHub](https://github.com/oldmanwhistler/OMWPersonaTraitDevourer)
+[GitHub](https://github.com/oldmanwhistler/OMWStoragebornXenotype)
 
 ## License
 
